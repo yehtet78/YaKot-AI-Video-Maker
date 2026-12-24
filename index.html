@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080f20">
+<title>YaKot AI Video Maker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080f20;color:#fff;
+ font-family:Arial,sans-serif;padding-bottom:35px
+}
+header{
+ padding:18px;background:#111e38;
+ display:flex;align-items:center;gap:12px;
+ border-bottom:1px solid #263b60
+}
+.logo{
+ width:48px;height:48px;border-radius:14px;
+ background:linear-gradient(135deg,#167cff,#864cff);
+ display:grid;place-items:center;font-size:25px
+}
+header h2{margin:0;font-size:19px}
+header small{color:#91a9ce}
+.container{max-width:600px;margin:auto;padding:15px}
+.card{
+ background:#111e35;border:1px solid #263b59;
+ border-radius:17px;padding:17px;margin-bottom:15px
+}
+h3{font-size:16px;margin:0 0 14px}
+label{
+ display:block;color:#a9bddc;
+ font-size:13px;margin:13px 0 7px
+}
+input,select,textarea{
+ width:100%;padding:13px;border-radius:10px;
+ border:1px solid #344c70;background:#09152a;
+ color:white;font-size:14px;outline:none
+}
+textarea{height:120px;resize:vertical}
+button{
+ border:0;border-radius:11px;padding:13px;
+ font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5}
+.primary{
+ width:100%;background:linear-gradient(90deg,#167cff,#764cff);
+ color:white;font-size:16px;margin-top:14px
+}
+.secondary{background:#203958;color:white}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.note{color:#90a7c9;font-size:12px;line-height:1.6}
+#status{
+ padding:13px;background:#09152a;border-radius:10px;
+ color:#a9caff;font-size:13px;margin-top:13px;
+ white-space:pre-wrap;overflow-wrap:anywhere
+}
+#previewImage{
+ display:none;width:100%;border-radius:12px;
+ margin-top:12px;max-height:250px;object-fit:contain
+}
+video{
+ width:100%;border-radius:12px;
+ margin-top:12px;background:#000
+}
+#result{display:none}
+.item{
+ background:#09152a;padding:12px;border-radius:10px;
+ margin:8px 0;overflow-wrap:anywhere
+}
+a{color:#6baaff}
+footer{text-align:center;color:#617a9d;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🎬</div>
+ <div>
+  <h2>YaKot AI Video Maker</h2>
+  <small>Kling AI Video Studio Pro</small>
+ </div>
+</header>
+
+<div class="container">
+
+<div class="card">
+ <h3>☁️ Cloud Settings</h3>
+ <label>Backend URL</label>
+ <input id="server" placeholder="https://your-app.onrender.com">
+ <label>App Access Code</label>
+ <input id="access" type="password" placeholder="Your access code">
+ <button class="secondary" onclick="saveSettings()">Save Settings</button>
+ <p class="note">Kling API Key ကို HTML ထဲ မထည့်ပါနှင့်။ Cloud Server မှာသာ သိမ်းပါ။</p>
+</div>
+
+<div class="card">
+ <h3>🎥 Create Video</h3>
+
+ <label>Video Model</label>
+ <select id="model">
+  <option value="kling-3.0">Kling 3.0 – Text Video</option>
+  <option value="kling-4.5-preview">Kling 4.5 Preview – Image Video</option>
+ </select>
+
+ <label>Video Type</label>
+ <select id="type" onchange="toggleImage()">
+  <option value="text">Text to Video</option>
+  <option value="image">Image to Video</option>
+ </select>
+
+ <label>Choose Photo</label>
+ <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPhoto()">
+ <img id="previewImage" alt="Selected image">
+ <p class="note">Image to Video အတွက် JPEG, PNG သို့မဟုတ် WebP ပုံကိုရွေးပါ။</p>
+
+ <label>Video Prompt</label>
+ <textarea id="prompt" maxlength="2500"
+ placeholder="Describe your video in English..."></textarea>
+
+ <label>Style</label>
+ <select id="style">
+  <option value="cinematic 3D animation">3D Animation</option>
+  <option value="realistic cinematic">Realistic</option>
+  <option value="Japanese anime">Anime</option>
+  <option value="cute 3D cartoon">3D Cartoon</option>
+  <option value="fantasy cinematic">Fantasy</option>
+ </select>
+
+ <div class="row">
+  <div>
+   <label>Aspect Ratio</label>
+   <select id="ratio">
+    <option value="9:16">9:16 Vertical</option>
+    <option value="16:9">16:9 Landscape</option>
+    <option value="1:1">1:1 Square</option>
+   </select>
+  </div>
+  <div>
+   <label>Resolution</label>
+   <select id="resolution">
+    <option value="720p">720p</option>
+    <option value="1080p">1080p</option>
+   </select>
+  </div>
+ </div>
+
+ <label>Duration</label>
+ <select id="duration">
+  <option value="5">5 Seconds</option>
+  <option value="10">10 Seconds</option>
+  <option value="15">15 Seconds</option>
+ </select>
+
+ <button class="primary" id="generate" onclick="generateVideo()">
+  ✨ GENERATE VIDEO
+ </button>
+ <div id="status">Ready to create your video.</div>
+</div>
+
+<div class="card" id="result">
+ <h3>🎬 Your Video</h3>
+ <video id="video" controls playsinline></video>
+ <a id="download" href="#" target="_blank" rel="noopener">
+  <button class="primary">⬇️ Open / Download Video</button>
+ </a>
+</div>
+
+<div class="card">
+ <h3>📂 Video History</h3>
+ <div id="historyList" class="note">No videos yet.</div>
+ <button class="secondary" onclick="clearHistory()">Clear History</button>
+</div>
+
+</div>
+<footer>YaKot AI Video Maker © 2026</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let selectedFile=null;
+let currentTask=null;
+let pollTimer=null;
+
+$("server").value=localStorage.getItem("yk_server")||"";
+$("access").value=localStorage.getItem("yk_access")||"";
+
+function saveSettings(){
+ localStorage.setItem("yk_server",$("server").value.trim());
+ localStorage.setItem("yk_access",$("access").value);
+ alert("Settings saved!");
+}
+
+function toggleImage(){
+ const isImage=$("type").value==="image";
+ $("photo").parentElement.style.display=isImage?"block":"block";
+ $("previewImage").style.display=
+  isImage&&selectedFile?"block":"none";
+ if(isImage){
+  $("model").value="kling-4.5-preview";
+ }else{
+  $("model").value="kling-3.0";
+ }
+}
+
+function previewPhoto(){
+ selectedFile=$("photo").files[0]||null;
+ if(!selectedFile)return;
+
+ if(!["image/jpeg","image/png","image/webp"].includes(selectedFile.type)){
+  alert("JPEG, PNG, WebP ပုံသာ ရွေးပါ။");
+  $("photo").value="";
+  selectedFile=null;
+  return;
+ }
+ if(selectedFile.size>10*1024*1024){
+  alert("ပုံအရွယ်အစား 10MB ထက်မကျော်ရပါ။");
+  $("photo").value="";
+  selectedFile=null;
+  return;
+ }
+ $("previewImage").src=URL.createObjectURL(selectedFile);
+ $("previewImage").style.display="block";
+}
+
+function setStatus(t){$("status").textContent=t;}
+
+function getServer(){
+ const s=$("server").value.trim().replace(/\/+$/,"");
+ if(!s)throw Error("Backend URL ထည့်ပါ။");
+ return s;
+}
+
+async function api(path,options={}){
+ const response=await fetch(getServer()+path,{
+  ...options,
+  headers:{
+   "x-app-code":$("access").value,
+   ...(options.headers||{})
+  }
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(data.error||"Server Error "+response.status);
+ return data;
+}
+
+function getHistory(){
+ try{return JSON.parse(localStorage.getItem("yk_history")||"[]")}
+ catch{return []}
+}
+
+function addHistory(item){
+ const h=getHistory();
+ h.unshift(item);
+ localStorage.setItem("yk_history",JSON.stringify(h.slice(0,20)));
+ showHistory();
+}
+
+function showHistory(){
+ const h=getHistory();
+ const box=$("historyList");
+ box.replaceChildren();
+ if(!h.length){
+  box.textContent="No videos yet.";
+  return;
+ }
+ h.forEach(x=>{
+  const div=document.createElement("div");
+  div.className="item";
+  const title=document.createElement("b");
+  title.textContent=x.prompt;
+  const info=document.createElement("p");
+  info.textContent=x.status+" • "+x.taskId;
+  div.append(title,info);
+  if(x.url){
+   const a=document.createElement("a");
+   a.href=x.url;
+   a.target="_blank";
+   a.rel="noopener";
+   a.textContent="Open Video";
+   div.append(a);
+  }
+  box.append(div);
+ });
+}
+
+function clearHistory(){
+ if(confirm("Clear video history?")){
+  localStorage.removeItem("yk_history");
+  showHistory();
+ }
+}
+
+async function generateVideo(){
+ if(pollTimer)clearTimeout(pollTimer);
+ const prompt=$("prompt").value.trim();
+ const type=$("type").value;
+ const model=$("model").value;
+
+ if(!prompt)return alert("Prompt ရေးပါ။");
+ if(prompt.length>2500)return alert("Prompt အရှည်လွန်နေပါတယ်။");
+ if(type==="image"&&!selectedFile)return alert("Photo ရွေးပါ။");
+
+ if(type==="text"&&model!=="kling-3.0"){
+  return alert("Text Video အတွက် Kling 3.0 ရွေးပါ။");
+ }
+ if(type==="image"&&model!=="kling-4.5-preview"){
+  return alert("Image Video အတွက် Kling 4.5 Preview ရွေးပါ။");
+ }
+
+ const button=$("generate");
+ button.disabled=true;
+ button.textContent="Generating...";
+ $("result").style.display="none";
+
+ try{
+  let imageUrl=null;
+
+  if(type==="image"){
+   setStatus("Uploading photo to Cloud Storage...");
+   const fd=new FormData();
+   fd.append("image",selectedFile);
+   const upload=await api("/api/upload",{
+    method:"POST",
+    body:fd
+   });
+   imageUrl=upload.imageUrl;
+  }
+
+  const finalPrompt=prompt+
+   "\nVisual style: "+$("style").value;
+
+  setStatus("Sending request to Kling AI...");
+
+  const created=await api("/api/generate",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    type,
+    model,
+    prompt:finalPrompt,
+    imageUrl,
+    ratio:$("ratio").value,
+    resolution:$("resolution").value,
+    duration:Number($("duration").value)
+   })
+  });
+
+  currentTask=created.taskId;
+  setStatus("Task created: "+currentTask+"\nKling AI is generating...");
+
+  addHistory({
+   taskId:currentTask,
+   prompt,
+   status:"processing"
+  });
+
+  await checkStatus(currentTask,0,prompt);
+
+ }catch(e){
+  setStatus("❌ "+e.message);
+  button.disabled=false;
+  button.textContent="✨ GENERATE VIDEO";
+ }
+}
+
+async function checkStatus(taskId,attempt,prompt){
+ if(attempt>=120){
+  setStatus("Still processing. Use Check Task to check later.\nTask: "+taskId);
+  addHistory({taskId,prompt,status:"processing"});
+  $("generate").disabled=false;
+  $("generate").textContent="✨ GENERATE VIDEO";
+  return;
+ }
+
+ try{
+  const data=await api("/api/status/"+encodeURIComponent(taskId));
+  const status=data.status;
+
+  setStatus("Kling Status: "+status+"\nTask: "+taskId);
+
+  if(status==="succeeded"&&data.videoUrl){
+   $("video").src=data.videoUrl;
+   $("download").href=data.videoUrl;
+   $("result").style.display="block";
+   setStatus("✅ Video generated successfully!");
+   addHistory({
+    taskId,prompt,status:"succeeded",url:data.videoUrl
+   });
+   $("generate").disabled=false;
+   $("generate").textContent="✨ GENERATE VIDEO";
+   return;
+  }
+
+  if(status==="failed"){
+   throw Error(data.message||"Video generation failed.");
+  }
+
+  pollTimer=setTimeout(
+   ()=>checkStatus(taskId,attempt+1,prompt),
+   10000
+  );
+
+ }catch(e){
+  setStatus("❌ "+e.message);
+  $("generate").disabled=false;
+  $("generate").textContent="✨ GENERATE VIDEO";
+ }
+}
+
+showHistory();
+</script>
+</body>
+</html>
